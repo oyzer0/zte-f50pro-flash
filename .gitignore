@@ -5,3 +5,6 @@ backup/
 *.tar
 menv.tar
 .env
+
+# skill package is published as a Release asset, not tracked
+*.skill
