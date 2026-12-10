@@ -5,6 +5,8 @@ Everything needed to root a ZTE F50 Pro pocket 5G router running
 BootROM from macOS, and optionally run **OpenWrt 25.12.5 as a virtual machine**
 under Android's Virtualization Framework.
 
+> 中文版：[README.zh-CN.md](README.zh-CN.md)
+
 Also packaged as a Claude/agent skill — see `SKILL.md`.
 
 ## Scope
