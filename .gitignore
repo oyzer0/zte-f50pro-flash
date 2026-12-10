@@ -1,0 +1,7 @@
+backup/
+*.img
+*.lz4
+*.cpio
+*.tar
+menv.tar
+.env
