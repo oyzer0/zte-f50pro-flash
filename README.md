@@ -1,18 +1,22 @@
-# ZTE F50 Pro (MU3356 / B28) — root + UFI-TOOLS flashing kit
+# ZTE F50 Pro (MU3356 / B28) — root, UFI-TOOLS, OpenWrt VM
 
 Everything needed to root a ZTE F50 Pro pocket 5G router running
-`F50ProV1.0.0B28` and install the UFI-TOOLS advanced admin backend, over
-Spreadtrum BootROM from macOS.
+`F50ProV1.0.0B28`, install the UFI-TOOLS advanced admin backend over Spreadtrum
+BootROM from macOS, and optionally run **OpenWrt 25.12.5 as a virtual machine**
+under Android's Virtualization Framework.
 
 Also packaged as a Claude/agent skill — see `SKILL.md`.
 
 ## Scope
 
 **In scope:** partition backup, BootROM flashing, disabling AVB, Magisk root,
-completing the Magisk environment, installing UFI-TOOLS, unbricking.
+completing the Magisk environment, installing UFI-TOOLS, unbricking, and deploying
+OpenWrt as a VM.
 
-**Out of scope:** OpenWrt (or any router OS) deployment and its configuration.
-That is a separate project and is deliberately not described here.
+**Out of scope:** proxy, transparent-gateway, and traffic-routing configuration.
+Deploying OpenWrt as a *guest* is covered; turning it into a gateway for other
+devices is network design on top of that deployment and needs its own plan, so it
+is deliberately not included.
 
 ## Why another guide
 
@@ -44,6 +48,7 @@ scripts/
   build-spd_dump.sh             build spd_dump for macOS 26 (packaged one needs 27)
   spd_dump_macos_arm64          prebuilt, macOS 26 / Apple silicon
   make-noavb-trustos.sh         derive AVB-disabled TrustOS via dis_avb_ex
+  deploy-openwrt.sh             deploy OpenWrt VM (AVF/crosvm), preflight-gated
   fix-init-boot.py              fix /product/bin/magisk -> /debug_ramdisk/magisk
   flash.sh                      flashing helper + soft-reboot-to-BootROM recipe
   zte-login.py                  web UI login (correct hashing + headers), --reboot
@@ -51,6 +56,7 @@ scripts/
   sha256_extract.js             the device's exact SHA256 (uppercase hex) for debugging
 references/
   b28-findings.md               all measured values: structures, offsets, hashes
+  openwrt-vm.md                 OpenWrt VM deployment, vm.conf, password recovery
   troubleshooting.md            symptom -> cause -> action tables
 ```
 
@@ -92,6 +98,9 @@ python3 scripts/fix-init-boot.py magisk_community.img init_boot_fixed.img
 
 # 6. install the advanced backend
 adb install -r UFI-TOOLS.apk
+
+# 7. optional: OpenWrt as a VM (needs /dev/kvm, /dev/net/tun, root)
+./scripts/deploy-openwrt.sh --guest-ip 192.168.0.254 --disk 1G
 ```
 
 Steps 3-4 need the device in BootROM. Start the `spd_dump` command first, then

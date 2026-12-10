@@ -1,9 +1,9 @@
 ---
 name: zte-f50pro-flash
-description: Flash root and the UFI-TOOLS advanced admin backend onto a ZTE F50 Pro (MU3356, Unisoc T760 / UMS9620) 5G pocket router running B28 firmware, over Spreadtrum BootROM from macOS. Use this whenever the user mentions an F50 Pro that needs rooting, ADB enabled, "高级后台"/UFI-TOOLS installed, a device stuck in 1782:4D00 diagnostic mode, a bootlooping MiFi after a failed flash, or asks how to back up / restore the partitions of a ZTE F50 / MU300 / MU3356 family device. Also load it when someone is following the community B27 guide on newer B28 hardware and it is not booting — this skill documents exactly why that guide fails there. Scope is flashing and restoring only; it does not cover OpenWrt configuration.
+description: Flash root and the UFI-TOOLS advanced admin backend onto a ZTE F50 Pro (MU3356, Unisoc T760 / UMS9620) 5G pocket router running B28 firmware, over Spreadtrum BootROM from macOS. Use this whenever the user mentions an F50 Pro that needs rooting, ADB enabled, "高级后台"/UFI-TOOLS installed, a device stuck in 1782:4D00 diagnostic mode, a bootlooping MiFi after a failed flash, or asks how to back up / restore the partitions of a ZTE F50 / MU300 / MU3356 family device. Also load it when someone is following the community B27 guide on newer B28 hardware and it is not booting — this skill documents exactly why that guide fails there. Covers flashing, restoring, and deploying OpenWrt 25.12 as a VM through Android AVF (crosvm + /dev/kvm), including the "reboot inside the guest kills the VM" and apk-vs-opkg traps. Does NOT cover proxy / transparent-gateway / traffic-routing configuration.
 ---
 
-# ZTE F50 Pro (B28) root + UFI-TOOLS flashing
+# ZTE F50 Pro (B28): root, UFI-TOOLS, and an OpenWrt VM
 
 You are flashing a screen-less 5G router. Mistakes brick the only uplink, and all
 feedback comes through USB enumeration plus ADB. Work from evidence: every claim
@@ -192,6 +192,46 @@ so anyone on the LAN gets root. The `/api/update_admin_pwd` endpoint may return
 `login_token` in
 `/data/data/com.minikano.f50_sms/shared_prefs/kano_ZTE_store.xml` to
 `sha256(new_password)` and restart the app.
+
+## Optional next step — run OpenWrt as a VM
+
+Once root works you can run OpenWrt 25.12.5 as a **virtual machine** under
+Android's AVF. This is much safer than flashing OpenWrt natively: Android keeps
+booting, the VM is a guest, and deleting `/data/local/openwrt` undoes it.
+
+```sh
+# on the device, as root
+./scripts/deploy-openwrt.sh --guest-ip 192.168.0.254 --disk 1G
+```
+
+Hard prerequisites — check before downloading 18 MB:
+
+```sh
+getprop ro.product.cpu.abi    # arm64-v8a
+ls -l /dev/kvm /dev/net/tun   # both must exist; no KVM = no VM, period
+```
+
+The bundle provides a kernel, an ext4 rootfs, crosvm, and `openwrt.sh`
+(start/stop/status/preflight). Its own `preflight` is the gate — it reports which
+crosvm it will use, CPU layout, and the cellular interface. Only start after
+`preflight ok`.
+
+Reach it at `http://192.168.0.254/` (LuCI) or `ssh root@192.168.0.254`. Set a root
+password immediately; there is none by default.
+
+**This skill stops at deployment.** Proxy, transparent gateway, and traffic
+routing are deliberately out of scope — do not bolt them on as part of a flash.
+If the user wants OpenWrt as a gateway for other devices, tell them that is
+network design on top of the deployment and needs its own plan.
+
+Two things that will bite:
+
+- `reboot` **inside** the guest stops the entire VM (crosvm exits). Use
+  `./openwrt.sh restart`.
+- OpenWrt 24.10+ uses `apk`, not `opkg`.
+
+Details, vm.conf reference, password-recovery via loop mount, and boot-time
+autostart: `references/openwrt-vm.md`.
 
 ## Verification — all four must pass
 
